@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MultiGuard AI — Multimodal Deepfake Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="grain-overlay"></div>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark">V</span>
+      <div class="brand-text">
+        <span class="brand-name">MultiGuard&nbsp;AI</span>
+        <span class="brand-sub">Multimodal Deepfake Detection</span>
+      </div>
+    </div>
+    <div class="header-status">
+      <span class="status-dot {{ 'status-dot--ok' if model_ready else 'status-dot--warn' }}"></span>
+      <span class="status-text">
+        {% if model_ready %}Model armed &amp; ready{% else %}No trained model found{% endif %}
+      </span>
+    </div>
+  </div>
+</header>
+
+<main class="intake">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash--{{ category }}">
+            <span class="flash-icon">{{ '⚠' if category == 'error' else '✓' }}</span>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <section class="hero">
+    <p class="eyebrow">EXHIBIT INTAKE · CASE-GRADE MEDIA FORENSICS</p>
+    <h1 class="hero-title">Submit media.<br>Get a verdict, not a guess.</h1>
+    <p class="hero-lede">
+      Every photograph and clip is run through automated forensic analysis —
+      so the finding on your report is traceable back to actual evidence,
+      not a black box.
+    </p>
+
+    <div class="hero-specs">
+      <div class="spec">
+        <span class="spec-label">Analysis</span>
+        <span class="spec-value">Face-Level Forensics</span>
+      </div>
+      <div class="spec">
+        <span class="spec-label">Media Types</span>
+        <span class="spec-value">Image &amp; Video</span>
+      </div>
+      <div class="spec">
+        <span class="spec-label">Explainability</span>
+        <span class="spec-value">Visual Heatmap</span>
+      </div>
+      <div class="spec">
+        <span class="spec-label">Turnaround</span>
+        <span class="spec-value" id="device-spec">Seconds, Not Hours</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="intake-panel">
+    <div class="panel-header">
+      <span class="panel-tag">FORM 01</span>
+      <h2>Evidence Submission</h2>
+    </div>
+
+    <form id="upload-form" action="{{ url_for('predict_route') }}" method="POST" enctype="multipart/form-data">
+      <div class="dropzone" id="dropzone">
+        <input type="file" name="file" id="file-input" accept=".jpg,.jpeg,.png,.bmp,.webp,.mp4,.avi,.mov,.mkv,.webm" hidden required>
+
+        <div class="dropzone-content" id="dropzone-content">
+          <div class="dropzone-icon">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="4" y="4" width="40" height="40" rx="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <path d="M24 32V16M24 16L17 23M24 16L31 23" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <p class="dropzone-title">Drop an image or video here</p>
+          <p class="dropzone-sub">or click to browse — JPG, PNG, WEBP, MP4, MOV, MKV, AVI · up to {{ max_upload_mb }}MB</p>
+        </div>
+
+        <div class="dropzone-preview" id="dropzone-preview" hidden>
+          <div class="preview-media" id="preview-media"></div>
+          <div class="preview-meta">
+            <span class="preview-filename" id="preview-filename"></span>
+            <span class="preview-filesize" id="preview-filesize"></span>
+          </div>
+          <button type="button" class="preview-clear" id="preview-clear" aria-label="Remove file">✕</button>
+        </div>
+      </div>
+
+      <div class="intake-footer">
+        <p class="intake-note">EXHIBIT-{{ '%03d'|format(range(100,999)|random) }} will be logged on submission.</p>
+        <button type="submit" class="btn-submit" id="submit-btn" disabled>
+          <span class="btn-label">Run Forensic Analysis</span>
+          <span class="btn-arrow">→</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="pipeline-strip">
+    <p class="pipeline-caption">WHY TRUST THE VERDICT</p>
+    <div class="pipeline-steps">
+      <div class="pipeline-step">
+        <span class="step-tag">✓</span>
+        <span class="step-label">Evidence-Based</span>
+      </div>
+      <div class="pipeline-connector"></div>
+      <div class="pipeline-step">
+        <span class="step-tag">✓</span>
+        <span class="step-label">Visually Explainable</span>
+      </div>
+      <div class="pipeline-connector"></div>
+      <div class="pipeline-step">
+        <span class="step-tag">✓</span>
+        <span class="step-label">Consistent Scoring</span>
+      </div>
+      <div class="pipeline-connector"></div>
+      <div class="pipeline-step">
+        <span class="step-tag">✓</span>
+        <span class="step-label">Fast Turnaround</span>
+      </div>
+    </div>
+  </section>
+
+
+</main>
+
+<div class="processing-overlay" id="processing-overlay" hidden>
+  <div class="scan-frame">
+    <div class="scan-line"></div>
+    <p class="scan-label" id="scan-label">Isolating face regions…</p>
+    <p class="scan-sub">This can take a little longer for video — every sampled frame is checked.</p>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <p>MultiGuard AI · Final Year Engineering Project — Multimodal Deepfake Detection System</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

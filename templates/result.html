@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forensic Report — MultiGuard AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="grain-overlay"></div>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="{{ url_for('index') }}" class="brand">
+      <span class="brand-mark">V</span>
+      <div class="brand-text">
+        <span class="brand-name">MultiGuard&nbsp;AI</span>
+        <span class="brand-sub">Multimodal Deepfake Detection</span>
+      </div>
+    </a>
+    <a href="{{ url_for('index') }}" class="btn-secondary">New Submission</a>
+  </div>
+</header>
+
+<main class="report">
+
+  {% if not success %}
+
+  <section class="report-fail">
+    <p class="eyebrow">EXHIBIT REJECTED</p>
+    <h1>Analysis could not be completed</h1>
+    <p class="fail-reason">{{ error }}</p>
+
+    {% if result and result.num_faces_detected is defined %}
+    <div class="fail-detail">
+      <span class="fail-detail-label">Faces detected</span>
+      <span class="fail-detail-value">{{ result.num_faces_detected }}</span>
+    </div>
+    {% endif %}
+    {% if result and result.num_frames_extracted %}
+    <div class="fail-detail">
+      <span class="fail-detail-label">Frames sampled</span>
+      <span class="fail-detail-value">{{ result.num_frames_extracted }}</span>
+    </div>
+    {% endif %}
+
+    <a href="{{ url_for('index') }}" class="btn-submit" style="margin-top: 2rem; display: inline-flex;">
+      <span class="btn-label">Try Another File</span>
+      <span class="btn-arrow">→</span>
+    </a>
+  </section>
+
+  {% else %}
+
+  <section class="report-head">
+    <div class="report-head-left">
+      <p class="eyebrow">FORENSIC REPORT · {{ timestamp }}</p>
+      <h1>Exhibit Analysis Complete</h1>
+      <p class="report-file">
+        <span class="mono">{{ uploaded_filename }}</span>
+        <span class="tag-pill">{{ media_type|upper }}</span>
+      </p>
+    </div>
+
+    <div class="verdict-stamp verdict-stamp--{{ 'real' if result.label == 'real' else 'fake' }}">
+      <span class="stamp-label">{{ 'AUTHENTIC' if result.label == 'real' else 'MANIPULATED' }}</span>
+      <span class="stamp-sub">{{ 'VERIFIED REAL' if result.label == 'real' else 'DEEPFAKE FLAGGED' }}</span>
+    </div>
+  </section>
+
+  <section class="report-grid">
+
+    <div class="report-panel media-panel">
+      <div class="panel-header">
+        <span class="panel-tag">EXHIBIT MEDIA</span>
+        <h2>Source File</h2>
+      </div>
+      <div class="media-display">
+        {% if media_type == 'image' %}
+          <img src="{{ url_for('serve_upload', filename=uploaded_filename) }}" alt="Uploaded evidence" class="media-content">
+          {% if result.face_box %}
+          <p class="media-caption">Face region isolated at
+            ({{ result.face_box.x_min }}, {{ result.face_box.y_min }}) →
+            ({{ result.face_box.x_max }}, {{ result.face_box.y_max }})</p>
+          {% endif %}
+        {% else %}
+          <video src="{{ url_for('serve_upload', filename=display_filename|default(uploaded_filename)) }}" controls class="media-content">
+            Your browser cannot play this video.
+          </video>
+          <p class="media-caption">{{ result.num_frames_analyzed }} of {{ result.num_frames_extracted }} sampled frames contained an analyzable face</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="report-panel score-panel">
+      <div class="panel-header">
+        <span class="panel-tag">CONFIDENCE READOUT</span>
+        <h2>Classifier Score</h2>
+      </div>
+
+      <div class="confidence-meter">
+        <div class="confidence-value mono">{{ result.confidence }}<span class="confidence-pct">%</span></div>
+        <div class="confidence-track">
+          <div class="confidence-fill confidence-fill--{{ 'real' if result.label == 'real' else 'fake' }}"
+               style="width: {{ result.confidence }}%;"></div>
+          <div class="confidence-scanline"></div>
+        </div>
+        <div class="confidence-labels">
+          <span>0%</span>
+          <span>50%</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <div class="score-breakdown">
+        {% if media_type == 'image' %}
+        <div class="breakdown-row">
+          <span>P(real)</span>
+          <span class="mono">{{ '%.2f'|format(result.prob_real * 100) }}%</span>
+        </div>
+        <div class="breakdown-row">
+          <span>P(fake)</span>
+          <span class="mono">{{ '%.2f'|format(result.prob_fake * 100) }}%</span>
+        </div>
+        <div class="breakdown-row">
+          <span>Inference time</span>
+          <span class="mono">{{ result.inference_time_sec }}s</span>
+        </div>
+        {% else %}
+        <div class="breakdown-row">
+          <span>Mean P(real) across frames</span>
+          <span class="mono">{{ '%.2f'|format(result.mean_prob_real * 100) }}%</span>
+        </div>
+        <div class="breakdown-row">
+          <span>Frames flagged fake</span>
+          <span class="mono">{{ result.num_frames_flagged_fake }} / {{ result.num_frames_analyzed }}</span>
+        </div>
+        <div class="breakdown-row">
+          <span>Fake-frame ratio</span>
+          <span class="mono">{{ '%.1f'|format(result.fake_frame_ratio * 100) }}%</span>
+        </div>
+        <div class="breakdown-row">
+          <span>Total analysis time</span>
+          <span class="mono">{{ result.inference_time_sec }}s</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if gradcam_filename %}
+    <div class="report-panel gradcam-panel">
+      <div class="panel-header">
+        <span class="panel-tag">EXPLAINABILITY</span>
+        <h2>Thermal Scan</h2>
+      </div>
+      <div class="gradcam-analysis">
+        <div class="gradcam-display">
+          <img src="{{ url_for('serve_gradcam', filename=gradcam_filename) }}" alt="Grad-CAM heatmap overlay" class="media-content">
+        </div>
+        <aside class="gradcam-justification gradcam-justification--{{ result.label }}" aria-label="Decision explanation">
+          <span class="justification-tag">DECISION BASIS</span>
+          <h3>{{ 'Manipulation indicators found' if result.label == 'fake' else 'No concentrated artifacts found' }}</h3>
+          <p>
+            {% if result.label == 'fake' %}
+              The model assigned a {{ result.confidence }}% manipulated score. The warmer regions show the facial details that most influenced this result, which can be consistent with synthesis or face-blending artifacts.
+            {% else %}
+              The model assigned a {{ result.confidence }}% authentic score. Activation is comparatively diffuse, meaning it did not find one strongly suspicious facial region driving a manipulation verdict.
+            {% endif %}
+          </p>
+          {% if media_type == 'video' %}
+          <p class="justification-detail">This thermal scan is from the sampled face frame with the strongest fake signal.</p>
+          {% else %}
+          <p class="justification-detail">Warmer colours indicate regions that contributed more to the classifier decision; they are supporting evidence, not proof on their own.</p>
+          {% endif %}
+        </aside>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if media_type == 'video' and result.frame_predictions %}
+    <div class="report-panel frames-panel">
+      <div class="panel-header">
+        <span class="panel-tag">FRAME LOG</span>
+        <h2>Per-Frame Breakdown</h2>
+      </div>
+      <div class="frames-table-wrap">
+        <table class="frames-table">
+          <thead>
+            <tr>
+              <th>Frame #</th>
+              <th>Verdict</th>
+              <th>P(real)</th>
+              <th>P(fake)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fp in result.frame_predictions %}
+            <tr class="{{ 'row--fake' if fp.label == 'fake' else '' }}">
+              <td class="mono">{{ fp.frame_index }}</td>
+              <td><span class="mini-tag mini-tag--{{ fp.label }}">{{ fp.label|upper }}</span></td>
+              <td class="mono">{{ '%.1f'|format(fp.prob_real * 100) }}%</td>
+              <td class="mono">{{ '%.1f'|format(fp.prob_fake * 100) }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    </div>
+
+  </section>
+
+  <div class="report-actions">
+    <a href="{{ url_for('index') }}" class="btn-submit">
+      <span class="btn-label">Analyze Another File</span>
+      <span class="btn-arrow">→</span>
+    </a>
+  </div>
+
+  {% endif %}
+
+</main>
+
+<footer class="site-footer">
+  <p>MultiGuard AI · Final Year Engineering Project — Multimodal Deepfake Detection System</p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,35 @@
+# =============================================================================
+# Multimodal Deepfake Detection System — Python Dependencies
+# Tested configuration: CPU-only training/inference (Intel i7, no NVIDIA GPU).
+# Install with: pip install -r requirements.txt
+# =============================================================================
+
+# --- Deep Learning ---
+torch>=2.2.0
+torchvision>=0.17.0
+
+# --- Web Framework ---
+Flask>=3.0.0
+Werkzeug>=3.0.0
+
+# --- Computer Vision / Face Detection ---
+opencv-python>=4.9.0
+# This project uses MediaPipe's legacy `mp.solutions.face_detection` API.
+# Recent distributions (including 0.10.35 and 1.x) removed that API.
+mediapipe==0.10.21
+# Bundled FFmpeg executable used to convert uploaded videos for browser playback.
+imageio-ffmpeg>=0.5.1
+
+# --- Image Processing ---
+Pillow>=10.2.0
+
+# --- Numerical / Data ---
+numpy>=1.26.0,<2.0.0
+
+# --- Training Utilities ---
+tqdm>=4.66.0
+matplotlib>=3.8.0
+
+# --- Production WSGI server (optional, for deployment) ---
+gunicorn>=21.2.0; sys_platform != "win32"
+waitress>=3.0.0; sys_platform == "win32"

@@ -1,0 +1,38 @@
+# Python and virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Environment and IDE configuration
+.env
+.vscode/
+.idea/
+
+# Training data and downloaded datasets
+dataset/Train/
+dataset/Test/
+dataset/VideoSources/
+dataset/VideoFrames/
+dataset/Celeb-DF.zip
+
+# Model checkpoints and generated training artefacts
+models/*.pth
+models/*.pt
+models/*.onnx
+models/*.json
+plots/*.png
+
+# Runtime-generated files
+logs/*.log
+static/uploads/*
+!static/uploads/.gitkeep
+static/gradcam/*
+!static/gradcam/.gitkeep
+static/temp_frames/*
+!static/temp_frames/.gitkeep
+
+# OS files
+.DS_Store
+Thumbs.db
