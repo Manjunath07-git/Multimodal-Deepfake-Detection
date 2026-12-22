@@ -34,6 +34,56 @@ dataset/                     Local training data (not included in Git)
 models/                      Local trained model weights (not included in Git)
 ```
 
+## Model architecture and analysis flow
+
+```mermaid
+flowchart TD
+    A[User uploads image or video] --> B{File type}
+    B -->|Image| C[Read image]
+    B -->|Video| D[Convert a browser-playable copy]
+    D --> E[Sample frames across the video]
+    C --> F[MediaPipe face detection]
+    E --> F
+    F --> G[Crop the largest detected face]
+    G --> H[Resize to 224 x 224 and normalise pixels]
+    H --> I[EfficientNet-B0 feature extractor]
+    I --> J[Custom binary classification head]
+    J --> K[Probability: real or fake]
+    K --> L{Input type}
+    L -->|Image| M[Final image verdict]
+    L -->|Video| N[Aggregate predictions from usable frames]
+    N --> O[Final video verdict]
+    M --> P[Grad-CAM heatmap and report]
+    O --> P
+```
+
+### What each model stage does
+
+| Stage | Role |
+|---|---|
+| MediaPipe face detection | Finds faces so that the classifier focuses on facial details rather than the whole background. |
+| Face crop and preprocessing | Expands the face crop slightly, resizes it to `224 × 224`, and applies the same normalisation used during training. |
+| EfficientNet-B0 | Extracts visual patterns such as texture, blending, lighting, and compression artefacts. |
+| Binary classification head | Converts EfficientNet features into two scores: `fake` and `real`. |
+| Video aggregation | Combines scores from multiple usable video frames into one video-level verdict. |
+| Grad-CAM | Produces the thermal explanation image showing the face regions that most influenced the classification. |
+
+## Why the `models` folder looks empty on GitHub
+
+The repository includes `models/.gitkeep` only to preserve the folder structure. Trained weights such as `models/deepfake_model.pth` and resumable checkpoints are deliberately excluded by `.gitignore` because they are large generated binary files. The Celeb-DF dataset and other training data are also excluded for the same reason and because their licences apply separately.
+
+Create your own local model file by training it:
+
+```powershell
+.\venv\Scripts\python.exe train.py --data-root ".\dataset\VideoFrames" --epochs 10
+```
+
+After training, the application loads this local file automatically:
+
+```text
+models/deepfake_model.pth
+```
+
 ## Setup
 
 ```powershell
